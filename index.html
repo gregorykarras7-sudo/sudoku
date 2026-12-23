@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sudoku — Daily Puzzle & Race a Friend</title>
+<title>Just Sudoku — Daily Puzzle & Race a Friend</title>
 <meta name="theme-color" id="themeColor" content="#0f2a43">
 <script>(function(){try{var t=localStorage.getItem('sudoku_theme');if(t!=='dark'&&t!=='light')t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.dataset.theme=t;var m=document.getElementById('themeColor');if(m)m.setAttribute('content',t==='dark'?'#0f2a43':'#eaf3fb');}catch(e){document.documentElement.dataset.theme='dark';}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -87,9 +87,9 @@ label{font-weight:700}
 
 <section id="home">
 <header>
-<img class="logo" src="icon-512.png" alt="Sudoku logo">
-<h1>Sudoku</h1>
-<span class="ver" id="verPill">v1.0.2</span>
+<img class="logo" src="icon-512.png" alt="Just Sudoku logo">
+<h1>Just Sudoku</h1>
+<span class="ver" id="verPill">v1.0.3</span>
 <p class="tag">Daily puzzle, four difficulties, race a friend.</p>
 </header>
 <div class="card">
@@ -190,7 +190,7 @@ label{font-weight:700}
 
 <script>
 "use strict";
-const APP_VERSION="v1.0.2";
+const APP_VERSION="v1.0.3";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(msg,ms){ms=ms||2600;const t=$("toast");t.textContent=msg;t.classList.remove("hidden");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add("hidden"),ms);}
@@ -783,11 +783,11 @@ function installApp(){
     window.__installPrompt.userChoice.then(r=>{if(r.outcome==="accepted")$("installBtn").classList.add("hidden");window.__installPrompt=null;});return;}
   const ua=navigator.userAgent;
   if(/iPhone|iPad|iPod/.test(ua)){
-    showSheet('<div style="text-align:center"><img src="icon-192.png" style="width:72px;border-radius:16px"><h3>Install Sudoku</h3>'+
+    showSheet('<div style="text-align:center"><img src="icon-192.png" style="width:72px;border-radius:16px"><h3>Install Just Sudoku</h3>'+
     '<p>Tap <b>Share ⬆️</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>'+
     '<button onclick="document.getElementById(\'sheet\').classList.add(\'hidden\')" class="gold">Got it</button></div>');
   }else{
-    showSheet("<h3>Install Sudoku</h3><p>Open your browser menu <b>⋮</b> and tap <b>Install app</b> / <b>Add to Home screen</b>.</p>"+
+    showSheet("<h3>Install Just Sudoku</h3><p>Open your browser menu <b>⋮</b> and tap <b>Install app</b> / <b>Add to Home screen</b>.</p>"+
     '<button id="copyAppLink">📋 Copy link</button><button onclick="document.getElementById(\'sheet\').classList.add(\'hidden\')" class="ghost">Close</button>');
     $("copyAppLink").onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText("https://gregorykarras7-sudo.github.io/sudoku/").then(()=>toast("Link copied."));};
   }
