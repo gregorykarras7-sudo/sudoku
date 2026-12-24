@@ -8,15 +8,15 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Just Sudoku — Daily Puzzle & Race a Friend">
 <meta property="og:description" content="Free Sudoku on your phone: daily puzzle, race a friend in a room, notes, hints, stats and dark mode. No download, no sign-up.">
-<meta property="og:url" content="https://gregorykarras7-sudo.github.io/sudoku/">
-<meta property="og:image" content="https://gregorykarras7-sudo.github.io/sudoku/og-card.png">
+<meta property="og:url" content="https://justsudoku.pages.dev/">
+<meta property="og:image" content="https://justsudoku.pages.dev/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Just Sudoku — Sudoku grid logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Just Sudoku — Daily Puzzle & Race a Friend">
 <meta name="twitter:description" content="Free Sudoku on your phone: daily puzzle, race a friend in a room, notes, hints, stats and dark mode. No download, no sign-up.">
-<meta name="twitter:image" content="https://gregorykarras7-sudo.github.io/sudoku/og-card.png">
+<meta name="twitter:image" content="https://justsudoku.pages.dev/og-card.png">
 <meta name="theme-color" id="themeColor" content="#0f2a43">
 <script>(function(){try{var t=localStorage.getItem('sudoku_theme');if(t!=='dark'&&t!=='light')t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.dataset.theme=t;var m=document.getElementById('themeColor');if(m)m.setAttribute('content',t==='dark'?'#0f2a43':'#eaf3fb');}catch(e){document.documentElement.dataset.theme='dark';}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -102,7 +102,7 @@ label{font-weight:700}
 <header>
 <img class="logo" src="icon-512.png" alt="Just Sudoku logo">
 <h1>Just Sudoku</h1>
-<span class="ver" id="verPill">v1.0.5</span>
+<span class="ver" id="verPill">v1.0.6</span>
 <p class="tag">Daily puzzle, four difficulties, race a friend.</p>
 </header>
 <div class="card">
@@ -205,7 +205,8 @@ label{font-weight:700}
 
 <script>
 "use strict";
-const APP_VERSION="v1.0.5";
+const APP_VERSION="v1.0.6";
+const APP_URL="https://justsudoku.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(msg,ms){ms=ms||2600;const t=$("toast");t.textContent=msg;t.classList.remove("hidden");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add("hidden"),ms);}
@@ -441,7 +442,7 @@ function renderStats(){
   '<p class="small">Best times: '+esc(best)+'</p><p class="small">Race record:<br>'+race+'</p>';
 }
 function shareText(text){
-  const url="https://gregorykarras7-sudo.github.io/sudoku/";
+  const url=APP_URL;
   if(navigator.share){navigator.share({title:"Sudoku",text:text,url:url}).catch(()=>{});}
   else if(navigator.clipboard){navigator.clipboard.writeText(text+" "+url).then(()=>toast("Link copied — paste it anywhere to share."));}
   else toast(url);
@@ -632,7 +633,7 @@ function raceLeaveTransport(keepR){
   if(R){clearInterval(R.heartbeat);R.clients.forEach(c=>{try{c.end(true);}catch(e){}});if(!keepR)R=null;}
 }
 function inviteLink(){
-  const base=location.origin+location.pathname;
+  const base=APP_URL;
   const q="room="+G.race.code+"&t="+G.race.token+"&s="+G.race.sid;
   return base+"?"+q+"#"+q;
 }
@@ -804,7 +805,7 @@ function installApp(){
   }else{
     showSheet("<h3>Install Just Sudoku</h3><p>Open your browser menu <b>⋮</b> and tap <b>Install app</b> / <b>Add to Home screen</b>.</p>"+
     '<button id="copyAppLink">📋 Copy link</button><button onclick="document.getElementById(\'sheet\').classList.add(\'hidden\')" class="ghost">Close</button>');
-    $("copyAppLink").onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText("https://gregorykarras7-sudo.github.io/sudoku/").then(()=>toast("Link copied."));};
+    $("copyAppLink").onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText(APP_URL).then(()=>toast("Link copied."));};
   }
 }
 // ---------- PWA + auto-update ----------
@@ -844,7 +845,7 @@ async function checkForUpdate(onLoad){
 document.addEventListener("DOMContentLoaded",init);
 </script>
 
-<!-- Support & Feedback v1.0.5 -->
+<!-- Support & Feedback v1.0.6 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -888,7 +889,7 @@ document.addEventListener("DOMContentLoaded",init);
 </div>
 <script>
 (function(){
- var APP='Just Sudoku', VER='v1.0.5', cat='Bug';
+ var APP='Just Sudoku', VER='v1.0.6', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
