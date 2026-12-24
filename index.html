@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Just Sudoku — Daily Puzzle & Race a Friend</title>
+<meta name="description" content="Free Sudoku on your phone: daily puzzle, race a friend in a room, notes, hints, stats and dark mode. No download, no sign-up.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Just Sudoku — Daily Puzzle & Race a Friend">
+<meta property="og:description" content="Free Sudoku on your phone: daily puzzle, race a friend in a room, notes, hints, stats and dark mode. No download, no sign-up.">
+<meta property="og:url" content="https://gregorykarras7-sudo.github.io/sudoku/">
+<meta property="og:image" content="https://gregorykarras7-sudo.github.io/sudoku/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Just Sudoku — Sudoku grid logo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Just Sudoku — Daily Puzzle & Race a Friend">
+<meta name="twitter:description" content="Free Sudoku on your phone: daily puzzle, race a friend in a room, notes, hints, stats and dark mode. No download, no sign-up.">
+<meta name="twitter:image" content="https://gregorykarras7-sudo.github.io/sudoku/og-card.png">
 <meta name="theme-color" id="themeColor" content="#0f2a43">
 <script>(function(){try{var t=localStorage.getItem('sudoku_theme');if(t!=='dark'&&t!=='light')t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.dataset.theme=t;var m=document.getElementById('themeColor');if(m)m.setAttribute('content',t==='dark'?'#0f2a43':'#eaf3fb');}catch(e){document.documentElement.dataset.theme='dark';}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -89,7 +102,7 @@ label{font-weight:700}
 <header>
 <img class="logo" src="icon-512.png" alt="Just Sudoku logo">
 <h1>Just Sudoku</h1>
-<span class="ver" id="verPill">v1.0.3</span>
+<span class="ver" id="verPill">v1.0.4</span>
 <p class="tag">Daily puzzle, four difficulties, race a friend.</p>
 </header>
 <div class="card">
@@ -190,7 +203,7 @@ label{font-weight:700}
 
 <script>
 "use strict";
-const APP_VERSION="v1.0.3";
+const APP_VERSION="v1.0.4";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(msg,ms){ms=ms||2600;const t=$("toast");t.textContent=msg;t.classList.remove("hidden");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add("hidden"),ms);}
