@@ -105,7 +105,7 @@ label{font-weight:700}
 <header>
 <img class="logo" src="icon-512.png" alt="Just Sudoku logo">
 <h1>Just Sudoku</h1>
-<span class="ver" id="verPill">v1.0.8</span>
+<span class="ver" id="verPill">v1.0.9</span>
 <p class="tag">Daily puzzle, four difficulties, race a friend.</p>
 </header>
 <div class="card">
@@ -208,7 +208,7 @@ label{font-weight:700}
 
 <script>
 "use strict";
-const APP_VERSION="v1.0.8";
+const APP_VERSION="v1.0.9";
 const APP_URL="https://justsudoku.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -282,7 +282,7 @@ function dailyPuzzle(dateStr){
   p.difficulty=difficulty;return p;
 }
 // ---------- State ----------
-const LS={name:"sudoku_name",saved:"sudoku_saved_v1",stats:"sudoku_stats_v1",prefs:"sudoku_prefs_v1",daily:"sudoku_daily_v1",active:"sudoku_active_race_v1"}; // active = race player is IN; Home/Leave clears it
+const LS={name:"sudoku_name",saved:"sudoku_saved_v1",stats:"sudoku_stats_v1",prefs:"sudoku_prefs_v1",daily:"sudoku_daily_v1",active:"sudoku_active_race_v1",activeSolo:"sudoku_active_solo_v1"}; // active/activeSolo = race/solo puzzle player is IN; Home/Leave clears both, refresh auto-restores (race first)
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 let prefs=Object.assign({conflicts:true,mistakeLimit:true,sound:true},lsGet(LS.prefs,{}));
@@ -295,16 +295,17 @@ function beep(f){if(!prefs.sound)return;try{const C=window.AudioContext||window.
 function newGameState(mode,difficulty,puz,extra){
   return Object.assign({id:"g"+Date.now()+Math.floor(Math.random()*9999),mode:mode,difficulty:difficulty,
     puzzle:puz.puzzle,solution:puz.solution,entries:puz.puzzle.slice(),
-    notes:Array.from({length:81},()=>[]),mistakes:0,hints:0,seconds:0,finished:false,won:false,
+    notes:Array.from({length:81},()=>[]),mistakes:0,hints:0,seconds:0,finished:false,won:false,sel:-1,notesMode:false,paused:false,
     startedAt:Date.now(),updatedAt:Date.now(),dailyDate:"",race:null,chat:[]},extra||{});
 }
 function correctCount(){if(!G)return 0;let n=0;for(let i=0;i<81;i++)if(G.entries[i]&&G.entries[i]===G.solution[i])n++;return n;}
 function progressPct(){if(!G)return 0;const givens=G.puzzle.filter(Boolean).length;const need=81-givens;const done=correctCount()-givens;return need?Math.max(0,Math.min(100,Math.round(done/need*100))):100;}
-function saveGame(){
+function saveGame(quiet){
   if(!G)return;G.updatedAt=Date.now();
   let list=lsGet(LS.saved,[]).filter(x=>x&&x.id!==G.id&&Date.now()-x.updatedAt<7*24*3600*1000);
   if(!G.finished||G.mode==="race")list.unshift(JSON.parse(JSON.stringify(G)));
-  lsSet(LS.saved,list.slice(0,5));renderSaved();
+  else if(lsGet(LS.activeSolo,"")===G.id)lsSet(LS.activeSolo,""); // finished solo: no auto-restore
+  lsSet(LS.saved,list.slice(0,5));if(!quiet)renderSaved();
 }
 function renderSaved(){
   const list=lsGet(LS.saved,[]).filter(x=>x&&Date.now()-x.updatedAt<7*24*3600*1000);
@@ -314,16 +315,16 @@ function renderSaved(){
     return '<div class="savedItem"><button data-resume="'+esc(g.id)+'">💾 '+label+'</button><button class="del ghost" data-del="'+esc(g.id)+'">🗑</button></div>';
   }).join("");
   document.querySelectorAll("[data-resume]").forEach(b=>b.onclick=()=>{const g=lsGet(LS.saved,[]).find(x=>x.id===b.dataset.resume);if(g)resumeGame(g);});
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(lsGet(LS.active,"")===b.dataset.del)lsSet(LS.active,"");lsSet(LS.saved,lsGet(LS.saved,[]).filter(x=>x.id!==b.dataset.del));renderSaved();});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(lsGet(LS.active,"")===b.dataset.del)lsSet(LS.active,"none");if(lsGet(LS.activeSolo,"")===b.dataset.del)lsSet(LS.activeSolo,"");lsSet(LS.saved,lsGet(LS.saved,[]).filter(x=>x.id!==b.dataset.del));renderSaved();});
 }
 function startGame(g){
-  G=g;sel=-1;notesMode=false;paused=false;
+  G=g;sel=(typeof g.sel==="number"?g.sel:-1);notesMode=!!g.notesMode;paused=!!g.paused;
   $("home").classList.add("hidden");$("game").classList.remove("hidden");
-  $("pauseOverlay").classList.add("hidden");$("board").style.visibility="visible";
+  $("pauseOverlay").classList.toggle("hidden",!paused);$("board").style.visibility=paused?"hidden":"visible";
   $("gameTitle").textContent=g.mode==="daily"?"📅 Daily Puzzle":g.mode==="race"?"🌐 Race":"Sudoku";
   $("gameMeta").textContent=g.difficulty+(g.dailyDate?" · "+g.dailyDate:"");
   $("racePanel").classList.toggle("hidden",g.mode!=="race");
-  if(g.mode==="race")lsSet(LS.active,g.id);else lsSet(LS.active,"");
+  if(g.mode==="race"){lsSet(LS.active,g.id);lsSet(LS.activeSolo,"");}else{lsSet(LS.active,"none");lsSet(LS.activeSolo,g.finished?"":g.id);} // "none" blocks the legacy race fallback
   $("hintText").textContent="";renderBoard();startTimer();saveGame();
   if(g.mode==="race")raceEnter();else raceLeaveTransport();
   window.scrollTo(0,0);
@@ -332,7 +333,7 @@ function resumeGame(g){
   if(!g.notes)g.notes=Array.from({length:81},()=>[]);
   startGame(g);toast("Resumed — "+progressPct()+"% done");
 }
-function startTimer(){clearInterval(timerInt);timerInt=setInterval(()=>{if(G&&!paused&&!G.finished&&!$("game").classList.contains("hidden")){G.seconds++;$("timer").textContent=fmtTime(G.seconds);if(G.seconds%10===0)saveGame();}},1000);}
+function startTimer(){clearInterval(timerInt);timerInt=setInterval(()=>{if(G&&!paused&&!G.finished&&!$("game").classList.contains("hidden")){G.seconds++;$("timer").textContent=fmtTime(G.seconds);saveGame(true);}},1000);} // timer persisted every second
 function conflictsAt(i){
   const v=G.entries[i];if(!v)return false;const r=Math.floor(i/9),c=i%9;
   for(let k=0;k<9;k++){if(k!==c&&G.entries[r*9+k]===v)return true;if(k!==r&&G.entries[k*9+c]===v)return true;}
@@ -355,7 +356,7 @@ function renderBoard(){
     else if(G.notes[i]&&G.notes[i].length){
       d.innerHTML='<div class="notes">'+[1,2,3,4,5,6,7,8,9].map(n=>"<span>"+(G.notes[i].includes(n)?n:"")+"</span>").join("")+"</div>";
     }
-    d.onclick=(()=>{const idx=i;return()=>{if(paused||G.finished)return;sel=idx;renderBoard();};})();
+    d.onclick=(()=>{const idx=i;return()=>{if(paused||G.finished)return;sel=idx;G.sel=idx;renderBoard();saveGame(true);};})();
     b.appendChild(d);
   }
   $("timer").textContent=fmtTime(G.seconds);$("mistakes").textContent=G.mistakes;$("hintsUsed").textContent=G.hints;
@@ -431,7 +432,7 @@ function showSheet(html){$("sheetBody").innerHTML=html;$("sheet").classList.remo
 function hideSheet(){$("sheet").classList.add("hidden");}
 function goHome(){
   saveGame();clearInterval(timerInt);
-  lsSet(LS.active,"");raceLeaveTransport(); // explicit leave: next load lands home
+  lsSet(LS.active,"none");lsSet(LS.activeSolo,"");raceLeaveTransport(); // explicit leave: next load lands home (puzzle stays in Resume list)
   $("game").classList.add("hidden");$("home").classList.remove("hidden");
   renderSaved();renderDailyInfo();window.scrollTo(0,0);
 }
@@ -726,9 +727,9 @@ function init(){
   $("installBtn").onclick=installApp;
   if(isStandalone())$("installBtn").classList.add("hidden");
   $("backHome").onclick=goHome;
-  $("pauseBtn").onclick=()=>{paused=true;$("pauseOverlay").classList.remove("hidden");$("board").style.visibility="hidden";};
-  $("resumeBtn").onclick=()=>{paused=false;$("pauseOverlay").classList.add("hidden");$("board").style.visibility="visible";};
-  $("notesBtn").onclick=()=>{notesMode=!notesMode;renderBoard();};
+  $("pauseBtn").onclick=()=>{paused=true;if(G)G.paused=true;$("pauseOverlay").classList.remove("hidden");$("board").style.visibility="hidden";saveGame(true);};
+  $("resumeBtn").onclick=()=>{paused=false;if(G)G.paused=false;$("pauseOverlay").classList.add("hidden");$("board").style.visibility="visible";saveGame(true);};
+  $("notesBtn").onclick=()=>{notesMode=!notesMode;if(G)G.notesMode=notesMode;renderBoard();saveGame(true);};
   $("eraseBtn").onclick=()=>{if(G&&sel>=0&&!G.puzzle[sel]&&!paused&&!G.finished){G.entries[sel]=0;G.notes[sel]=[];renderBoard();saveGame();raceSendProgress();}};
   $("hintBtn").onclick=hint;
   $("checkBtn").onclick=()=>{
@@ -759,18 +760,20 @@ function init(){
     if($("game").classList.contains("hidden")||e.target.tagName==="INPUT")return;
     if(e.key>="1"&&e.key<="9")placeNumber(+e.key);
     else if(e.key==="Backspace"||e.key==="Delete")$("eraseBtn").click();
-    else if(e.key.toLowerCase()==="n"){notesMode=!notesMode;renderBoard();}
+    else if(e.key.toLowerCase()==="n"){notesMode=!notesMode;if(G)G.notesMode=notesMode;renderBoard();saveGame(true);}
     else if(e.key.startsWith("Arrow")&&sel>=0){
       e.preventDefault();let r=Math.floor(sel/9),c=sel%9;
       if(e.key==="ArrowUp")r=Math.max(0,r-1);if(e.key==="ArrowDown")r=Math.min(8,r+1);
       if(e.key==="ArrowLeft")c=Math.max(0,c-1);if(e.key==="ArrowRight")c=Math.min(8,c+1);
-      sel=r*9+c;renderBoard();
+      sel=r*9+c;if(G)G.sel=sel;renderBoard();saveGame(true);
     }
   });
   document.addEventListener("visibilitychange",()=>{
     if(!document.hidden){checkForUpdate(false);
       if(R&&G&&G.mode==="race"){raceAnnounce();raceSendProgress();}}
+    else if(G)saveGame(true); // flush entries/notes/timer before a refresh
   });
+  window.addEventListener("pagehide",()=>{if(G)saveGame(true);});
   window.addEventListener("online",()=>{if(R)raceAnnounce();});
   // invite link landing
   const params=new URLSearchParams(location.search);
@@ -803,11 +806,24 @@ function init(){
     // recent race touched in the last 20 minutes (update reload).
     const savedList=lsGet(LS.saved,[]).filter(g=>g&&g.mode==="race"&&g.race&&g.race.code);
     const activeId=lsGet(LS.active,"");
-    let rec=activeId?savedList.find(g=>g.id===activeId):null;
-    if(activeId&&!rec){lsSet(LS.active,"");toast("That race expired — start or join a new one below.");}
-    if(!rec&&!activeId&&savedList.length&&Date.now()-(savedList[0].updatedAt||0)<20*60*1000)rec=savedList[0];
-    if(rec&&Date.now()-(rec.updatedAt||0)<7*24*3600*1000)resumeGame(rec);
-    else if(rec){lsSet(LS.active,"");toast("That race expired — start or join a new one below.");}
+    const activeSoloId=lsGet(LS.activeSolo,"");
+    let rec=(activeId&&activeId!=="none")?savedList.find(g=>g.id===activeId):null;
+    if(activeId&&activeId!=="none"&&!rec){lsSet(LS.active,"none");toast("That race expired — start or join a new one below.");}
+    if(!rec&&!activeId&&!activeSoloId&&savedList.length&&Date.now()-(savedList[0].updatedAt||0)<20*60*1000)rec=savedList[0];
+    if(rec&&Date.now()-(rec.updatedAt||0)<7*24*3600*1000)resumeGame(rec); // race wins
+    else{
+      if(rec){lsSet(LS.active,"none");toast("That race expired — start or join a new one below.");}
+      // Refresh-in-puzzle: straight back into the active solo/daily
+      // puzzle (entries, notes, timer, mistakes all persisted).
+      // Home clears the flag, so fresh visits land home; the puzzle
+      // itself stays in the Resume list either way.
+      if(activeSoloId){
+        const solo=lsGet(LS.saved,[]).find(g=>g&&g.id===activeSoloId&&g.mode!=="race"&&!g.finished&&
+          Array.isArray(g.puzzle)&&g.puzzle.length===81&&Array.isArray(g.entries)&&g.entries.length===81&&
+          Array.isArray(g.solution)&&g.solution.length===81&&Date.now()-(g.updatedAt||0)<7*24*3600*1000);
+        if(solo)resumeGame(solo);else lsSet(LS.activeSolo,"");
+      }
+    }
   }
   checkForUpdate(true);
   setInterval(()=>checkForUpdate(false),15*60*1000);
@@ -864,7 +880,7 @@ async function checkForUpdate(onLoad){
 document.addEventListener("DOMContentLoaded",init);
 </script>
 
-<!-- Support & Feedback v1.0.8 -->
+<!-- Support & Feedback v1.0.9 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -908,7 +924,7 @@ document.addEventListener("DOMContentLoaded",init);
 </div>
 <script>
 (function(){
- var APP='Just Sudoku', VER='v1.0.8', cat='Bug';
+ var APP='Just Sudoku', VER='v1.0.9', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
