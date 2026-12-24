@@ -2,7 +2,10 @@
 
 Sudoku you can play on any phone — daily puzzle, four difficulties, and race-a-friend rooms with live progress bars.
 
-**Play:** https://gregorykarras7-sudo.github.io/sudoku/
+**Play:** https://justsudoku.pages.dev/
+
+**v1.2.2:** 📧 Support & suggestions now go to popmashgames@gmail.com.
+
 
 ## Features
 - Easy / Medium / Hard / Expert — every puzzle generated with a unique solution
