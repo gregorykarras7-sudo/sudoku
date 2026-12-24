@@ -105,7 +105,7 @@ label{font-weight:700}
 <header>
 <img class="logo" src="icon-512.png" alt="Just Sudoku logo">
 <h1>Just Sudoku</h1>
-<span class="ver" id="verPill">v1.0.9</span>
+<span class="ver" id="verPill">v1.0.10</span>
 <p class="tag">Daily puzzle, four difficulties, race a friend.</p>
 </header>
 <div class="card">
@@ -208,7 +208,7 @@ label{font-weight:700}
 
 <script>
 "use strict";
-const APP_VERSION="v1.0.9";
+const APP_VERSION="v1.0.10";
 const APP_URL="https://justsudoku.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -880,7 +880,7 @@ async function checkForUpdate(onLoad){
 document.addEventListener("DOMContentLoaded",init);
 </script>
 
-<!-- Support & Feedback v1.0.9 -->
+<!-- Support & Feedback v1.0.10 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -924,7 +924,7 @@ document.addEventListener("DOMContentLoaded",init);
 </div>
 <script>
 (function(){
- var APP='Just Sudoku', VER='v1.0.9', cat='Bug';
+ var APP='Just Sudoku', VER='v1.0.10', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -961,6 +961,28 @@ document.addEventListener("DOMContentLoaded",init);
   function done(){st.textContent='Copied ✓ Paste it into an email to gregorykarras7@gmail.com';}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback();});}else fallback();
   function fallback(){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){st.textContent='Copy failed — select and copy your message manually.';}ta.remove();}});
+})();
+</script>
+<!-- Source tagging: ?src=facebook|reddit|... first-touch + GoatCounter /src/ hit -->
+<script>
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var raw=(q.get('src')||q.get('utm_source')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32);
+    if(!raw) return;
+    var key='sudoku_src_first_touch';
+    try{ if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({src:raw,ts:Date.now()})); }catch(e){}
+    var path='/src/sudoku/'+raw, tries=0;
+    (function send(){
+      if(window.goatcounter&&typeof window.goatcounter.count==='function'){
+        window.goatcounter.count({path:path,title:'Source tag'});
+      }else if(tries++<100){ setTimeout(send,100); }
+    })();
+    try{ q.delete('src'); q.delete('utm_source');
+      var qs=q.toString();
+      history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
+    }catch(e){}
+  }catch(e){}
 })();
 </script>
 <script data-goatcounter="https://cribclash.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
