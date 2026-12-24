@@ -106,7 +106,7 @@ label{font-weight:700}
 <header>
 <img class="logo" src="icon-512.png" alt="Just Sudoku logo">
 <h1>Just Sudoku</h1>
-<span class="ver" id="verPill">v1.1.6</span>
+<span class="ver" id="verPill">v1.1.7</span>
 <p class="tag">Daily puzzle, four difficulties, race a friend.</p>
 </header>
 <div class="card">
@@ -209,7 +209,7 @@ label{font-weight:700}
 
 <script>
 "use strict";
-const APP_VERSION="v1.1.6";
+const APP_VERSION="v1.1.7";
 const APP_URL="https://justsudoku.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -633,7 +633,7 @@ function raceEnter(){
   $("roomCodeBig").textContent=rc.code;
   $("chatLog").innerHTML=(G.chat||[]).map(m=>"<div><b>"+esc(m.who)+":</b> "+esc(m.text)+"</div>").join("");
   raceStatus(rc.role==="host"?"Creating room…":"Joining room "+rc.code+"…");
-  raceConnect().then(raceAnnounce).catch(()=>raceStatus("Could not load connection library — check internet and refresh."));
+  raceConnect().then(raceAnnounce).catch(()=>raceStatus("Could not load connection library — check internet and refresh. There might be a relay error — close the current room and start a new room."));
   updateRaceBars();
 }
 function raceLeaveTransport(keepR){
@@ -881,7 +881,7 @@ async function checkForUpdate(onLoad){
 document.addEventListener("DOMContentLoaded",init);
 </script>
 
-<!-- Support & Feedback v1.1.6 -->
+<!-- Support & Feedback v1.1.7 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -925,7 +925,7 @@ document.addEventListener("DOMContentLoaded",init);
 </div>
 <script>
 (function(){
- var APP='Just Sudoku', VER='v1.1.6', cat='Bug';
+ var APP='Just Sudoku', VER='v1.1.7', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -1108,5 +1108,50 @@ paint();
 
 
 <nav class="popmash-home-nav popmash-home-nav-bottom" aria-label="PopMash" style="display:flex;justify-content:center;align-items:center;padding:12px 16px;margin:0 auto;box-sizing:border-box"><a id="popmash-home-bottom" class="popmash-home-link" href="https://popmash.pages.dev/?src=justsudoku-home" aria-label="PopMash home" title="PopMash home" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.85)">🍿🏠 PopMash Home</a></nav>
+<script id="relay-join-watchdog">
+(function(){
+  var JOIN_RE=/joining room|looking for room|looking up room|waiting for host|connecting to a relay|no relay reachable/i;
+  var FAIL_RE=/could not reach any relay|could not load[^\n]*(relay|connection) library|room not found/i;
+  var joinSince=null, failSince=null, banner=null;
+  function show(){
+    if(banner||!document.body) return;
+    banner=document.createElement('div');
+    banner.id='relay-join-watchdog-banner';
+    banner.setAttribute('role','alert');
+    banner.style.cssText='display:block;box-sizing:border-box;margin:10px;padding:14px 16px;border:2px solid #f59e0b;border-radius:14px;background:#451a03;color:#fde68a;font:600 15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;';
+    var msg=document.createElement('div');
+    msg.textContent='\u26A0\uFE0F Relay error? This room still has not joined. Close the current room and start a new room, then share the new invite.';
+    banner.appendChild(msg);
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px;';
+    function btn(label,bg,fg,fn){
+      var b=document.createElement('button');
+      b.type='button'; b.textContent=label;
+      b.style.cssText='padding:10px 16px;border:0;border-radius:999px;background:'+bg+';color:'+fg+';font:800 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;';
+      b.onclick=fn; return b;
+    }
+    row.appendChild(btn('Close current room','#dc2626','#ffffff',function(){location.href=location.pathname;}));
+    row.appendChild(btn('Start a new room','#f59e0b','#231400',function(){location.href=location.pathname+'#new-room';}));
+    banner.appendChild(row);
+    document.body.insertBefore(banner,document.body.firstChild);
+  }
+  function hide(){
+    if(banner&&banner.parentNode) banner.parentNode.removeChild(banner);
+    banner=null;
+  }
+  function check(){
+    if(!document.body) return;
+    var text=document.body.innerText||'';
+    var now=Date.now();
+    var failing=FAIL_RE.test(text), joining=JOIN_RE.test(text);
+    if(failing){ if(failSince===null) failSince=now; } else failSince=null;
+    if(joining){ if(joinSince===null) joinSince=now; } else joinSince=null;
+    if((failSince!==null&&now-failSince>=2000)||(joinSince!==null&&now-joinSince>=20000)) show();
+    else if(!failing&&!joining){ hide(); joinSince=null; failSince=null; }
+  }
+  setInterval(check,2000);
+  check();
+})();
+</script>
 </body>
 </html>
