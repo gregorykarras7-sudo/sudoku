@@ -106,7 +106,7 @@ label{font-weight:700}
 <header>
 <img class="logo" src="icon-512.png" alt="Just Sudoku logo">
 <h1>Just Sudoku</h1>
-<span class="ver" id="verPill">v1.2.0</span>
+<span class="ver" id="verPill">v1.2.1</span>
 <p class="tag">Daily puzzle, four difficulties, race a friend.</p>
 </header>
 <div class="card">
@@ -209,7 +209,7 @@ label{font-weight:700}
 
 <script>
 "use strict";
-const APP_VERSION="v1.2.0";
+const APP_VERSION="v1.2.1";
 const APP_URL="https://justsudoku.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -882,7 +882,7 @@ async function checkForUpdate(onLoad){
 document.addEventListener("DOMContentLoaded",init);
 </script>
 
-<!-- Support & Feedback v1.2.0 -->
+<!-- Support & Feedback v1.2.1 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -926,7 +926,7 @@ document.addEventListener("DOMContentLoaded",init);
 </div>
 <script>
 (function(){
- var APP='Just Sudoku', VER='v1.2.0', cat='Bug';
+ var APP='Just Sudoku', VER='v1.2.1', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -1252,7 +1252,7 @@ function refresh(){var list=wrap.querySelector("#pmlb-list");list.textContent="L
  readBoard(function(rows){if(!rows.length){list.innerHTML="No community scores yet — be the first! Opt in above, win a game, then Refresh.";return}
   list.innerHTML=rows.map(function(r,i){var me=r.deviceId===S.deviceId;
    return '<div style="display:flex;justify-content:space-between;padding:7px 9px;border-radius:9px;'+(me?"background:#3a2d7a;font-weight:800":"")+'">'+
-   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(i===0?" 👑":"")+(me?" (you)":"")+"</span><span>"+r.wins+" wins · "+r.points+" pts</span></div>"}).join("")})}
+   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(i===0?" 👑":" 🏆")+(me?" (you)":"")+"</span><span>"+r.wins+" wins · "+r.points+" pts</span></div>"}).join("")})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
 window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refresh};
 })();
