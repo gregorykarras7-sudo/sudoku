@@ -106,7 +106,7 @@ label{font-weight:700}
 <header>
 <img class="logo" src="icon-512.png" alt="Just Sudoku logo">
 <h1>Just Sudoku</h1>
-<span class="ver" id="verPill">v1.2.8</span>
+<span class="ver" id="verPill">v1.2.9</span>
 <p class="tag">Daily puzzle, four difficulties, race a friend.</p>
 </header>
 <div class="card">
@@ -209,7 +209,7 @@ label{font-weight:700}
 
 <script>
 "use strict";
-const APP_VERSION="v1.2.8";
+const APP_VERSION="v1.2.9";
 const APP_URL="https://justsudoku.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1175,7 +1175,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.2.8 -->
+<!-- PopMash Support & Suggest popup v1.2.9 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -1203,7 +1203,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='Just Sudoku', VER='v1.2.8', EMAIL='popmashgames@gmail.com';
+ var APP='Just Sudoku', VER='v1.2.9', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1481,10 +1481,16 @@ function apply(){
   a.muted=!on;if(on&&a.volume>VOL)a.volume=VOL;
  });}catch(e){}
  if(btn){
-  btn.textContent=on?'🔊 Sound: ON':'🔇 Sound: OFF';
-  btn.setAttribute('aria-pressed',on?'true':'false');
-  btn.setAttribute('aria-label','Sound '+(on?'on':'off')+' — tap to turn music and sound effects '+(on?'off':'on')+'. Narrate still speaks when tapped.');
-  btn.title='Master sound (music + effects): '+(on?'ON':'OFF')+' — tap to turn '+(on?'off':'on')+'. Narrate still speaks when tapped.';
+  /* Guard every DOM write: unconditional textContent writes retrigger
+     MutationObservers forever and can freeze the page blank. */
+  var text=on?'🔊 Sound: ON':'🔇 Sound: OFF';
+  if(btn.textContent!==text)btn.textContent=text;
+  var pressed=on?'true':'false';
+  if(btn.getAttribute('aria-pressed')!==pressed)btn.setAttribute('aria-pressed',pressed);
+  var aria='Sound '+(on?'on':'off')+' — tap to turn music and sound effects '+(on?'off':'on')+'. Narrate still speaks when tapped.';
+  if(btn.getAttribute('aria-label')!==aria)btn.setAttribute('aria-label',aria);
+  var title='Master sound (music + effects): '+(on?'ON':'OFF')+' — tap to turn '+(on?'off':'on')+'. Narrate still speaks when tapped.';
+  if(btn.title!==title)btn.title=title;
  }
 }
 /* Route every WebAudio connection to ctx.destination through one
