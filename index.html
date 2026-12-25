@@ -1242,7 +1242,7 @@ function refresh(){var list=wrap.querySelector("#pmlb-list");list.textContent="L
   list.innerHTML=rows.map(function(r,i){var me=r.deviceId===S.deviceId;
    var bt=cleanBestTimes(r.bestTimes),btt=Object.keys(bt).map(function(k){return k+" "+fmtBest(bt[k])}).join(" · ");
    return '<div '+(btt?'title="Best times: '+btt+'" ':"")+'style="display:flex;justify-content:space-between;padding:7px 9px;border-radius:9px;'+(me?"background:#3a2d7a;font-weight:800":"")+'">'+
-   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(i===0?" 👑":" 🏆")+(me?" (you)":"")+"</span><span>"+r.wins+" wins · "+r.points+" pts"+(r.best?" · 🏅 "+fmtBest(r.best):"")+"</span></div>"}).join("")})}
+   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(i===0?" 👑":i===1?" 🥈":i===2?" 🥉":" 🏆")+(me?" (you)":"")+"</span><span>"+r.wins+" wins · "+r.points+" pts"+(r.best?" · 🏅 "+fmtBest(r.best):"")+"</span></div>"}).join("")})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
 window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refresh};
 })();
