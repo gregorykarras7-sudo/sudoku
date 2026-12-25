@@ -23,3 +23,5 @@ Sudoku you can play on any phone — daily puzzle, four difficulties, and race-a
 - Installable PWA, works offline after first load, auto-updates on refresh
 
 Single-file app (`index.html`), no build step. Race rooms use public MQTT relays.
+
+**v1.2.7:** 🔊 Narrate button in How to Play / Rules (and the welcome slides) — tap to hear the rules read aloud, tap again to stop.
