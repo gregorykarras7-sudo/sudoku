@@ -106,7 +106,7 @@ label{font-weight:700}
 <header>
 <img class="logo" src="icon-512.png" alt="Just Sudoku logo">
 <h1>Just Sudoku</h1>
-<span class="ver" id="verPill">v1.3.1</span>
+<span class="ver" id="verPill">v1.3.2</span>
 <p class="tag">Daily puzzle, four difficulties, race a friend.</p>
 </header>
 <div class="card">
@@ -209,7 +209,7 @@ label{font-weight:700}
 
 <script>
 "use strict";
-const APP_VERSION="v1.3.1";
+const APP_VERSION="v1.3.2";
 const APP_URL="https://justsudoku.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -395,7 +395,9 @@ function placeNumber(n){
 }
 function finishGame(won,msg){
   if(!G||G.finished)return;G.finished=true;G.won=won;clearInterval(timerInt);
-  window.PopMashLeaderboard&&PopMashLeaderboard.record(won&&!(G.mode==="race"&&G.race&&G.race.oppFinished),{Easy:100,Medium:150,Hard:200,Expert:300}[G.difficulty]||100,G.id);
+  var lbBestTimes=Object.assign({},stats.best||{});
+  if(won&&G.seconds>0&&(!lbBestTimes[G.difficulty]||G.seconds<lbBestTimes[G.difficulty]))lbBestTimes[G.difficulty]=G.seconds;
+  window.PopMashLeaderboard&&PopMashLeaderboard.record(won&&!(G.mode==="race"&&G.race&&G.race.oppFinished),{Easy:100,Medium:150,Hard:200,Expert:300}[G.difficulty]||100,G.id,{time:won?G.seconds:0,bestTimes:lbBestTimes});
   if(won){
     stats.won++;stats.played++;
     if(!stats.best[G.difficulty]||G.seconds<stats.best[G.difficulty])stats.best[G.difficulty]=G.seconds;
@@ -1110,24 +1112,93 @@ function cleanName(n){n=String(n||"").replace(/[<>&"']/g,"").replace(/\s+/g," ")
  var low=n.toLowerCase();for(var i=0;i<BAD.length;i++)if(low.indexOf(BAD[i])>=0)return"";return n}
 function validEntry(e){return e&&typeof e==="object"&&cleanName(e.name).length>=2&&
  isFinite(e.wins)&&e.wins>=0&&e.wins<=100000&&isFinite(e.points)&&e.points>=0&&e.points<=1000000&&
- e.points<=e.wins*1000+10000&&isFinite(e.updated)&&e.updated<Date.now()+864e5&&e.updated>Date.now()-180*864e5}
+ e.points<=e.wins*1000+10000&&(!("best" in e)||(isFinite(e.best)&&e.best>0&&e.best<=86400))&&isFinite(e.updated)&&e.updated<Date.now()+864e5&&e.updated>Date.now()-180*864e5}
 function mqttLib(cb){if(window.mqtt)return cb();
  var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";
  s.onload=cb;s.onerror=function(){cb(new Error("load"))};document.head.appendChild(s)}
+/* Best times: "best" is the fastest solve in seconds overall (numeric,
+   so the PopMash hub board validates it and shows it as a time);
+   "bestTimes" keeps the fastest per difficulty. Lower is better. */
+function fmtBest(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+ return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")}
+function cleanBestTimes(bt){var out={};if(bt&&typeof bt==="object")
+ ["Easy","Medium","Hard","Expert"].forEach(function(k){var v=+bt[k];
+  if(isFinite(v)&&v>0&&v<=86400)out[k]=Math.round(v)});return out}
+function entryJson(name){var e={name:name,wins:S.wins|0,points:S.points|0,games:S.games|0,updated:Date.now()};
+ var bt=cleanBestTimes(S.bestTimes);if(Object.keys(bt).length)e.bestTimes=bt;
+ if(S.best>0)e.best=Math.round(S.best);return JSON.stringify(e)}
 function publish(clear){if(!S.optIn&&!clear)return;var name=cleanName(S.name);if(!clear&&name.length<2)return;
  mqttLib(function(err){if(err)return;BROKERS.forEach(function(url){
   try{var c=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:0});
-   c.on("connect",function(){c.publish(TOPIC+S.deviceId,clear?"":JSON.stringify(
-    {name:name,wins:S.wins|0,points:S.points|0,games:S.games|0,updated:Date.now()}),
+   c.on("connect",function(){c.publish(TOPIC+S.deviceId,clear?"":entryJson(name),
     {retain:true,qos:1},function(){c.end(true)})});
    c.on("error",function(){try{c.end(true)}catch(e){}})}catch(e){}})})}
 var lastEvent="",lastAt=0;
-function record(win,points,eventId){var now=Date.now();
+function record(win,points,eventId,extra){var now=Date.now();
  var id=eventId||(GAME+":"+(win?"w":"l")+":"+Math.floor(now/10000));
  if(id===lastEvent||id===S.lastEvent)return; if(!eventId&&now-lastAt<8000)return;
- lastEvent=id;lastAt=now;S.lastEvent=id;S.games=(S.games|0)+1;
- if(win){S.wins=(S.wins|0)+1;S.points=(S.points|0)+Math.max(1,Math.min(1000,points|0||100))}
- save(S);publish(false);renderMine()}
+ /* Mark the event consumed up front so re-render/resume/replay can never
+    re-ask or double-count, whatever the player answers. */
+ lastEvent=id;lastAt=now;S.lastEvent=id;save(S);
+ if(win){askSaveScore(Math.max(1,Math.min(1000,points|0||100)),extra||{});return}
+ S.games=(S.games|0)+1;save(S);publish(false);renderMine()}
+/* Win prompt (Gregory, Dec 25 2026): after a win ask whether to save the
+   score to the leaderboard; Yes -> username (prefilled), save/opt-in and
+   publish so it shows; No -> the win is not counted or published. Asked
+   every win, including when already opted in. */
+var lbPending=[],lbPromptOpen=false;
+function askSaveScore(points,extra){lbPending.push({points:points,extra:extra||{}});if(!lbPromptOpen)showWinPrompt()}
+function showWinPrompt(){
+ if(!lbPending.length){lbPromptOpen=false;return}
+ if(!document.body){document.addEventListener("DOMContentLoaded",showWinPrompt);return}
+ lbPromptOpen=true;var points=lbPending[0].points,extra=lbPending[0].extra||{};
+ var ov=document.createElement("div");ov.id="pmlb-winprompt";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
+ ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999998;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+ var btn="flex:1;padding:12px;border-radius:999px;border:0;font-weight:800;font-size:16px;cursor:pointer";
+ ov.innerHTML='<div style="background:#171238;color:#fff;border:2px solid #ffd94d;border-radius:18px;padding:20px;width:100%;max-width:420px;box-sizing:border-box;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)">'+
+ '<h3 style="margin:0 0 6px;font-size:22px">\u{1F3C6} You won!</h3>'+
+ '<p id="pmlb-wp-msg" style="margin:0 0 14px;opacity:.92">Save your score ('+points+' pts'+(extra.time>0?', time '+fmtBest(extra.time):'')+') to the '+TITLE+' leaderboard?</p>'+
+ '<div id="pmlb-wp-namewrap" style="display:none;text-align:left;margin-bottom:12px">'+
+ '<label style="display:block;font-size:14px">Username (shown on the board — no email, no account)<br>'+
+ '<input id="pmlb-wp-name" maxlength="16" placeholder="e.g. PopcornPro" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #888;font-size:16px;margin-top:4px"></label>'+
+ '<div id="pmlb-wp-err" style="display:none;color:#ffb3b3;font-size:14px;margin-top:6px"></div></div>'+
+ '<div style="display:flex;gap:8px"><button id="pmlb-wp-yes" type="button" style="'+btn+';background:linear-gradient(180deg,#ffd94d,#f5a623);color:#241a00">Yes, save it</button>'+
+ '<button id="pmlb-wp-no" type="button" style="'+btn+';background:rgba(255,255,255,.14);color:#fff">No thanks</button></div></div>';
+ document.body.appendChild(ov);
+ var msg=ov.querySelector("#pmlb-wp-msg"),nameWrap=ov.querySelector("#pmlb-wp-namewrap"),
+     nameIn=ov.querySelector("#pmlb-wp-name"),err=ov.querySelector("#pmlb-wp-err"),
+     yes=ov.querySelector("#pmlb-wp-yes"),no=ov.querySelector("#pmlb-wp-no"),step=1,done=false;
+ nameIn.value=S.name||"";
+ function close(){if(done)return;done=true;ov.remove();document.removeEventListener("keydown",onKey);
+  lbPending.shift();lbPromptOpen=false;showWinPrompt()}
+ function onKey(e){if(e.key==="Escape")close()}
+ document.addEventListener("keydown",onKey);
+ no.onclick=close;
+ yes.onclick=function(){
+  if(step===1){step=2;msg.textContent="Pick the username to show on the leaderboard:";
+   nameWrap.style.display="block";yes.textContent="Save score";no.textContent="Cancel";
+   try{nameIn.focus();nameIn.select()}catch(e){}return}
+  var name=cleanName(nameIn.value);
+  if(name.length<2){err.textContent="Pick a username with at least 2 characters.";err.style.display="block";nameIn.focus();return}
+  yes.disabled=true;no.disabled=true;
+  S.name=name;try{localStorage.setItem(NAMEKEY,name)}catch(e){}
+  S.optIn=true;S.games=(S.games|0)+1;S.wins=(S.wins|0)+1;S.points=(S.points|0)+points;
+  var bt=cleanBestTimes(extra.bestTimes);S.bestTimes=cleanBestTimes(S.bestTimes);
+  Object.keys(bt).forEach(function(k){if(!S.bestTimes[k]||bt[k]<S.bestTimes[k])S.bestTimes[k]=bt[k]});
+  var all=Object.keys(S.bestTimes).map(function(k){return S.bestTimes[k]});
+  if(all.length)S.best=Math.min.apply(null,all);
+  save(S);publish(false);renderMine();
+  var pn=document.getElementById("pmlb-name"),po=document.getElementById("pmlb-opt");
+  if(pn)pn.value=name;if(po)po.checked=true;
+  step=3;nameWrap.style.display="none";
+  msg.innerHTML="\u2705 Saved! You're on the leaderboard as <b>"+name.replace(/</g,"&lt;")+"</b> — "+(S.wins|0)+" wins \u00B7 "+(S.points|0)+" pts"+(S.best>0?" \u00B7 \u{1F3C5} best "+fmtBest(S.best):"")+".";
+  yes.disabled=false;no.disabled=false;yes.textContent="View leaderboard";no.textContent="Done";
+  yes.onclick=function(){close();var panel=document.getElementById("pmlb-panel");
+   if(panel){panel.style.display="block";try{panel.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}
+    setTimeout(refresh,900)}};
+ };
+ nameIn.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();yes.onclick()}});
+}
 function readBoard(cb){var found={},done=0;
  mqttLib(function(err){if(err)return cb([]);
   BROKERS.forEach(function(url){var finished=false;
@@ -1164,18 +1235,20 @@ function mount(){document.body.appendChild(wrap);
    try{localStorage.setItem(NAMEKEY,S.name)}catch(e){}save(S);publish(false)};
  opt.onchange=function(){S.optIn=opt.checked;save(S);publish(!opt.checked);if(opt.checked)refresh()}}
 function renderMine(){var el=wrap.querySelector("#pmlb-mine");if(!el)return;
- el.textContent="You: "+(S.wins|0)+" wins · "+(S.points|0)+" pts · "+(S.games|0)+" games"+(S.optIn?" · on the board ✅":" · not on the board")}
+ var bt=cleanBestTimes(S.bestTimes),btt=Object.keys(bt).map(function(k){return k+" "+fmtBest(bt[k])}).join(" · ");
+ el.textContent="You: "+(S.wins|0)+" wins · "+(S.points|0)+" pts · "+(S.games|0)+" games"+(btt?" · 🏅 "+btt:"")+(S.optIn?" · on the board ✅":" · not on the board")}
 function refresh(){var list=wrap.querySelector("#pmlb-list");list.textContent="Loading community board…";
  readBoard(function(rows){if(!rows.length){list.innerHTML="No community scores yet — be the first! Opt in above, win a game, then Refresh.";return}
   list.innerHTML=rows.map(function(r,i){var me=r.deviceId===S.deviceId;
-   return '<div style="display:flex;justify-content:space-between;padding:7px 9px;border-radius:9px;'+(me?"background:#3a2d7a;font-weight:800":"")+'">'+
-   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(i===0?" 👑":" 🏆")+(me?" (you)":"")+"</span><span>"+r.wins+" wins · "+r.points+" pts</span></div>"}).join("")})}
+   var bt=cleanBestTimes(r.bestTimes),btt=Object.keys(bt).map(function(k){return k+" "+fmtBest(bt[k])}).join(" · ");
+   return '<div '+(btt?'title="Best times: '+btt+'" ':"")+'style="display:flex;justify-content:space-between;padding:7px 9px;border-radius:9px;'+(me?"background:#3a2d7a;font-weight:800":"")+'">'+
+   "<span>"+(i+1)+". "+r.name.replace(/</g,"&lt;")+(i===0?" 👑":" 🏆")+(me?" (you)":"")+"</span><span>"+r.wins+" wins · "+r.points+" pts"+(r.best?" · 🏅 "+fmtBest(r.best):"")+"</span></div>"}).join("")})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
 window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refresh};
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.3.1 -->
+<!-- PopMash Support & Suggest popup v1.3.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -1203,7 +1276,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='Just Sudoku', VER='v1.3.1', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='Just Sudoku', VER='v1.3.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
