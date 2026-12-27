@@ -24,6 +24,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>window.__installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__installPrompt=e;});</script>
 <style>
+#toast{pointer-events:none!important}
+
 :root,html[data-theme="light"]{color-scheme:light;
 --bg1:#eaf3fb;--bg2:#cfe2f2;--text:#102a43;--card:rgba(255,255,255,.78);--card-border:rgba(16,42,67,.16);
 --btn:#1e5a8a;--btn-text:#fff;--ghost:rgba(16,42,67,.09);--input-bg:#fff;--input-text:#123;--input-border:rgba(16,42,67,.35);
@@ -106,7 +108,7 @@ label{font-weight:700}
 <header>
 <img class="logo" src="icon-512.png" alt="Just Sudoku logo">
 <h1>Just Sudoku</h1>
-<span class="ver" id="verPill">v1.3.2</span>
+<span class="ver" id="verPill">v1.3.3</span>
 <p class="tag">Daily puzzle, four difficulties, race a friend.</p>
 </header>
 <div class="card">
@@ -209,7 +211,7 @@ label{font-weight:700}
 
 <script>
 "use strict";
-const APP_VERSION="v1.3.2";
+const APP_VERSION="v1.3.3";
 const APP_URL="https://justsudoku.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -525,6 +527,7 @@ function raceHandle(p){
   }
   else if(p.type==="ack"&&R.role==="guest"){R.acked=true;G.race.oppName=p.name||G.race.oppName;checkGuestConnected();}
   else if(p.type==="state"&&R.role==="guest"){
+    var racePuzzleChanged=JSON.stringify(G.puzzle)!==JSON.stringify(p.puzzle);
     if(!R.gotState){
       R.gotState=true;G.race.oppName=p.name||G.race.oppName;
       if(JSON.stringify(G.puzzle)!==JSON.stringify(p.puzzle)){
@@ -534,7 +537,7 @@ function raceHandle(p){
       }
     }
     if(typeof p.pct==="number")G.race.oppPct=p.pct;
-    checkGuestConnected();renderBoard();saveGame();
+    checkGuestConnected();if(racePuzzleChanged)renderBoard();else updateRaceBars();saveGame();
   }
   else if(p.type==="progress"){
     G.race.oppName=p.name||G.race.oppName;G.race.oppPct=p.pct||0;
@@ -1027,7 +1030,7 @@ function switchTrack(){ /* cycles tracks only, wraps — never turns music off/o
   if(musicOn){stop(); start();}
 }
 function cycle(){switchTrack();} /* legacy alias: track switch only */
-function unlock(){if(!musicOn)return;
+function unlock(e){if(e&&e.target&&e.target.closest&&e.target.closest('[data-music-btn],[data-master-sound-btn]'))return;if(!musicOn)return;
   if(started&&ctx&&ctx.state==='suspended'&&ctx.resume)ctx.resume(); else start();}
 document.addEventListener('pointerdown',unlock);
 document.addEventListener('touchend',unlock);
@@ -1248,7 +1251,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
-<!-- PopMash Support & Suggest popup v1.3.2 -->
+<!-- PopMash Support & Suggest popup v1.3.3 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -1276,7 +1279,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='Just Sudoku', VER='v1.3.2', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='Just Sudoku', VER='v1.3.3', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1358,6 +1361,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
   try{var bp=JSON.parse(JSON.stringify(payload));bp._subject='[PopMash backup] '+payload._subject;fetch('https://formsubmit.co/ajax/'+BACKUP,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(bp)}).catch(function(){});}catch(e){}
   var btn=document.getElementById('pmfSend'), st=document.getElementById('pmfStatus');
   btn.disabled=true;btn.textContent='Sending…';st.textContent='';
+  var pmfSendTimeout=setTimeout(function(){if(btn.disabled&&btn.textContent==='Sending…'){btn.disabled=false;btn.textContent='Send';st.textContent='That took too long — check your connection and try again.';var fb=document.getElementById('pmfFallback');if(fb)fb.classList.add('show');}},15000);
   document.getElementById('pmfFallback').classList.remove('show');
   fetch('https://formsubmit.co/ajax/'+EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)})
    .then(function(r){return r.json().catch(function(){return {};});})
@@ -1455,7 +1459,7 @@ function open(){if(ov)return;
  ov.appendChild(card);
  ov.addEventListener('click',function(e){if(e.target===ov)close()});
  var tx=null;card.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
- card.addEventListener('touchend',function(e){if(tx==null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;if(dx<-45)next();else if(dx>45)show(i-1)},{passive:true});
+ card.addEventListener('touchend',function(e){if(tx==null)return;if(e.target.closest&&e.target.closest('button')){tx=null;return;}var dx=e.changedTouches[0].clientX-tx;tx=null;if(dx<-45)next();else if(dx>45)show(i-1)},{passive:true});
  document.body.appendChild(ov);document.addEventListener('keydown',keys);show(0);nxt.focus();}
 var btn=el('button',null,'👋 Welcome & Rules');btn.type='button';
 btn.style.cssText='display:block;margin:18px auto;padding:12px 20px;border-radius:999px;border:2px solid #ffd23f;background:#17172a;color:#fff8ec;font-weight:800;font-size:15px;cursor:pointer';
