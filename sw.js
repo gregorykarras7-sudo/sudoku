@@ -1,5 +1,5 @@
-const CACHE="sudoku-v1.3.8";
-const ASSETS=["./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png","./apple-touch-icon.png"];
+const CACHE="sudoku-v1.3.9";
+const ASSETS=["./vr/index.html","./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png","./apple-touch-icon.png"];
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting()));
 });
@@ -12,9 +12,10 @@ self.addEventListener("fetch",e=>{
   const url=new URL(req.url);
   if(url.origin!==self.location.origin)return; // relays/CDN untouched
   if(req.mode==="navigate"||url.pathname.endsWith(".html")||url.pathname.endsWith("/")){
+    const key=url.pathname.endsWith("/vr/")||url.pathname.endsWith("/vr/index.html")?"./vr/index.html":"./index.html";
     e.respondWith(fetch(req,{cache:"no-store"}).then(res=>{
-      const copy=res.clone();caches.open(CACHE).then(c=>c.put("./index.html",copy));return res;
-    }).catch(()=>caches.match("./index.html")));
+      const copy=res.clone();caches.open(CACHE).then(c=>c.put(key,copy));return res;
+    }).catch(()=>caches.match(key)));
     return;
   }
   e.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(res=>{
